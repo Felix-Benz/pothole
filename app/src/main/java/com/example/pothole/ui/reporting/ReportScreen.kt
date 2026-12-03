@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,8 +42,22 @@ import com.example.pothole.ui.theme.PotholeTheme
 fun ReportScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
+    hasLocationPermission: Boolean = false,
 ) {
+    val context = LocalContext.current
     var issueType by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("") }
+
+    // Identifies user location if allowed
+    LaunchedEffect(hasLocationPermission) {
+        if (hasLocationPermission && location.isEmpty()) {
+            fetchCurrentLocation(context) { result ->
+                if (result != null && location.isEmpty()) {
+                    location = "%.5f, %.5f".format(result.latitude, result.longitude)
+                }
+            }
+        }
+    }
 
     Column(
         modifier = modifier
@@ -69,13 +85,23 @@ fun ReportScreen(
             onValueChange = { issueType = it },
             iconRes = R.drawable.ic_warning,
         )
+
+        Spacer(Modifier.height(20.dp))
+        FieldLabel("Location")
+        Spacer(Modifier.height(8.dp))
+        ReportTextField(
+            value = location,
+            onValueChange = { location = it },
+            placeholder = "Enter a location",
+            iconRes = R.drawable.ic_place,
+        )
     }
 }
 
 @Composable
-private fun FieldLabel() {
+private fun FieldLabel(text: String = "Issue type") {
     Text(
-        text = "Issue type",
+        text = text,
         color = MaterialTheme.colorScheme.onBackground,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
@@ -88,6 +114,7 @@ private fun ReportTextField(
     value: String,
     onValueChange: (String) -> Unit,
     iconRes: Int,
+    placeholder: String = "Enter an issue",
 ) {
     val colors = MaterialTheme.colorScheme
     TextField(
@@ -96,7 +123,7 @@ private fun ReportTextField(
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
-        placeholder = { Text("Enter an issue") },
+        placeholder = { Text(placeholder) },
         leadingIcon = {
             Icon(
                 painter = painterResource(iconRes),
