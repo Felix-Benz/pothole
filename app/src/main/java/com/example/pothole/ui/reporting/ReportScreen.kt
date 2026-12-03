@@ -142,7 +142,38 @@ fun ReportScreen(
         } else {
             PhotoAttachedPanel(onRemove = { photoUri = null })
         }
+
+        Spacer(Modifier.height(32.dp))
+        // Not connected to anything yet
+        SubmitReportButton(onClick = {})
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+// Teal "Submit report" button with an arrow on the right
+@Composable
+private fun SubmitReportButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Submit report",
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_forward),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 
