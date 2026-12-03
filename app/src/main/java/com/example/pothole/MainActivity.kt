@@ -2,15 +2,23 @@ package com.example.pothole
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.pothole.ui.home.HomeScreen
+import com.example.pothole.ui.reporting.ReportScreen
 import com.example.pothole.ui.theme.Background
 import com.example.pothole.ui.theme.PotholeTheme
+
+private enum class Screen { Home, Report }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,12 +26,27 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PotholeTheme {
-                // The bottom navigation bar will go in this Scaffold's bottomBar slot.
+                var currentScreen by rememberSaveable { mutableStateOf(Screen.Home) }
+
+                BackHandler(enabled = currentScreen != Screen.Home) {
+                    currentScreen = Screen.Home
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = Background,
                 ) { innerPadding ->
-                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                    val screenModifier = Modifier.padding(innerPadding)
+                    when (currentScreen) {
+                        Screen.Home -> HomeScreen(
+                            modifier = screenModifier,
+                            onReportClick = { currentScreen = Screen.Report },
+                        )
+                        Screen.Report -> ReportScreen(
+                            modifier = screenModifier,
+                            onBackClick = { currentScreen = Screen.Home },
+                        )
+                    }
                 }
             }
         }
