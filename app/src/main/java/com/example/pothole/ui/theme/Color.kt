@@ -2,10 +2,13 @@ package com.example.pothole.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Colors sampled from the Figma hi-fi prototype.
+val Background = Color(0xFFF5F7F1)   // light off-white page background
+val ForestGreen = Color(0xFF183B35)  // headings and the dark hero cards
+val Teal = Color(0xFF16745F)         // buttons, links, map pin, selected nav item
+val Lime = Color(0xFFD9EEA0)         // "Report an issue" button, badges
+val MutedText = Color(0xFF64756D)    // secondary text and unselected nav items
+val SoftGreen = Color(0xFFE7EDE3)    // selected nav item and icon backgrounds
+val MapBackground = Color(0xFFE4EAD9)
+val MapBlock = Color(0xFFD3DECA)
+val CardWhite = Color(0xFFFFFFFF)
