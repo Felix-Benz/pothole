@@ -1,0 +1,16 @@
+package com.example.pothole.data
+
+import kotlinx.coroutines.flow.Flow
+
+interface ReportRepository {
+    /** Sorted nearest first. */
+    fun nearbyReports(latitude: Double, longitude: Double): Flow<List<Report>>
+
+    fun myReports(): Flow<List<Report>>
+
+    fun report(id: String): Flow<Report?>
+
+    suspend fun submit(report: Report): Report
+
+    suspend fun confirm(id: String)
+}
