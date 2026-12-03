@@ -39,7 +39,6 @@ import com.example.pothole.ui.theme.ForestGreen
 import com.example.pothole.ui.theme.Lime
 import com.example.pothole.ui.theme.MapBackground
 import com.example.pothole.ui.theme.MapBlock
-import com.example.pothole.ui.theme.MutedText
 import com.example.pothole.ui.theme.PotholeTheme
 import com.example.pothole.ui.theme.Teal
 
@@ -57,7 +56,7 @@ fun HomeScreen(
     onReportClick: () -> Unit = {},
     onViewAllClick: () -> Unit = {},
     onMapClick: () -> Unit = {},
-    onImpactClick: () -> Unit = {},
+    onProfileClick: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -109,7 +108,7 @@ fun HomeScreen(
         )
 
         Spacer(Modifier.height(20.dp))
-        ImpactCard(onClick = onImpactClick)
+        ProfileCard(onClick = onProfileClick)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -237,9 +236,9 @@ private fun NeighborhoodMap(nearbyReportCount: Int, onClick: () -> Unit) {
     }
 }
 
-/** White "Small actions add up." card that leads to the profile/impact page. */
+/** White "Your Profile" card that leads to the Profile tab. */
 @Composable
-private fun ImpactCard(onClick: () -> Unit) {
+private fun ProfileCard(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -250,26 +249,19 @@ private fun ImpactCard(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_star_outline),
+            painter = painterResource(R.drawable.ic_person),
             contentDescription = null,
             tint = Teal,
             modifier = Modifier.size(28.dp),
         )
         Spacer(Modifier.width(18.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Small actions add up.",
-                color = ForestGreen,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "See your community impact",
-                color = MutedText,
-                fontSize = 13.sp,
-            )
-        }
+        Text(
+            text = "Your Profile",
+            color = ForestGreen,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),
             contentDescription = null,
