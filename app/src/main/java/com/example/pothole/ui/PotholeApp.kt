@@ -16,6 +16,7 @@ import com.example.pothole.ui.home.HomeScreen
 import com.example.pothole.ui.navigation.PlaceholderScreen
 import com.example.pothole.ui.navigation.PotholeBottomBar
 import com.example.pothole.ui.navigation.TopLevelDestination
+import com.example.pothole.ui.reporting.ReportScreen
 import com.example.pothole.ui.theme.Background
 
 /**
@@ -33,7 +34,7 @@ import com.example.pothole.ui.theme.Background
  *     HomeScreen's buttons are wired up.
  */
 @Composable
-fun PotholeApp() {
+fun PotholeApp(hasLocationPermission: Boolean = false) {
     val navController = rememberNavController()
     val currentDestination = navController.currentBackStackEntryAsState().value?.destination
 
@@ -67,7 +68,12 @@ fun PotholeApp() {
             }
             // TODO: Swap in the real screens as they're merged (see the steps above).
             composable(TopLevelDestination.Explore.route) { PlaceholderScreen(title = "Explore") }
-            composable(TopLevelDestination.Report.route) { PlaceholderScreen(title = "Report") }
+            composable(TopLevelDestination.Report.route) {
+                ReportScreen(
+                    onBackClick = { navController.navigateToTab(TopLevelDestination.Home) },
+                    hasLocationPermission = hasLocationPermission,
+                )
+            }
             composable(TopLevelDestination.Profile.route) { PlaceholderScreen(title = "Profile") }
         }
     }
