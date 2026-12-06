@@ -1,0 +1,86 @@
+[
+  {
+    "id": "1",
+    "reporterId": "neighbor-1",
+    "issueType": "Pothole",
+    "description": "Pothole in the middle of the street.\nPlease approach with care.",
+    "latitude": 39.7051,
+    "longitude": -75.73117,
+    "street": "Over There Road",
+    "status": "Active",
+    "createdAt": 1792756800000,
+    "confirmations": 12
+  },
+  {
+    "id": "2",
+    "reporterId": "neighbor-2",
+    "issueType": "Streetlight",
+    "description": "",
+    "latitude": 39.66406,
+    "longitude": -75.71412,
+    "street": "Fix It Avenue",
+    "status": "Active",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  },
+  {
+    "id": "3",
+    "reporterId": "neighbor-3",
+    "issueType": "Curb",
+    "description": "",
+    "latitude": 39.62553,
+    "longitude": -75.77576,
+    "street": "Oak Street",
+    "status": "InReview",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  },
+  {
+    "id": "4",
+    "reporterId": "neighbor-4",
+    "issueType": "Pothole",
+    "description": "",
+    "latitude": 39.69032,
+    "longitude": -75.82603,
+    "street": "Park Lane",
+    "status": "Active",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  },
+  {
+    "id": "5",
+    "reporterId": "neighbor-5",
+    "issueType": "Pothole",
+    "description": "",
+    "latitude": 39.73856,
+    "longitude": -75.77769,
+    "street": "Cedar Road",
+    "status": "Active",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  },
+  {
+    "id": "6",
+    "reporterId": "neighbor-6",
+    "issueType": "Broken glass",
+    "description": "",
+    "latitude": 39.66817,
+    "longitude": -75.83716,
+    "street": "West Avenue",
+    "status": "InReview",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  },
+  {
+    "id": "7",
+    "reporterId": "neighbor-7",
+    "issueType": "Traffic light",
+    "description": "",
+    "latitude": 39.75707,
+    "longitude": -75.73234,
+    "street": "North Road",
+    "status": "Active",
+    "createdAt": 1792756800000,
+    "confirmations": 0
+  }
+]
