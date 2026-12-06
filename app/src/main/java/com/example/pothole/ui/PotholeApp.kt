@@ -4,7 +4,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -12,13 +20,20 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.pothole.data.CampusCoordinates
+import com.example.pothole.data.Coordinates
+import com.example.pothole.data.ReportRepository
 import com.example.pothole.ui.explore.ExploreScreen
+import com.example.pothole.ui.explore.toNearbyReport
 import com.example.pothole.ui.home.HomeScreen
 import com.example.pothole.ui.navigation.PlaceholderScreen
 import com.example.pothole.ui.navigation.PotholeBottomBar
 import com.example.pothole.ui.navigation.TopLevelDestination
 import com.example.pothole.ui.reporting.ReportScreen
+import com.example.pothole.ui.reporting.fetchCurrentLocation
+import com.example.pothole.ui.reporting.newReport
 import com.example.pothole.ui.theme.Background
+import kotlinx.coroutines.launch
 
 /**
  * App shell: the bottom navigation bar plus the screen for the selected tab.
@@ -35,8 +50,21 @@ import com.example.pothole.ui.theme.Background
  *     HomeScreen's buttons are wired up.
  */
 @Composable
-fun PotholeApp(hasLocationPermission: Boolean = false) {
+fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = false) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var userLocation by remember { mutableStateOf(CampusCoordinates) }
+    LaunchedEffect(hasLocationPermission) {
+        fetchCurrentLocation(context) { location ->
+            if (location != null) userLocation = Coordinates(location.latitude, location.longitude)
+        }
+    }
+    val nearbyReports by remember(userLocation) {
+        repository.nearbyReports(userLocation.latitude, userLocation.longitude)
+    }.collectAsState(initial = emptyList())
+    val myReports by remember { repository.myReports() }.collectAsState(initial = emptyList())
     val currentDestination = navController.currentBackStackEntryAsState().value?.destination
 
     // hierarchy also matches screens nested under a tab later (e.g. Report details under Explore).
@@ -61,6 +89,7 @@ fun PotholeApp(hasLocationPermission: Boolean = false) {
         ) {
             composable(TopLevelDestination.Home.route) {
                 HomeScreen(
+                    nearbyReportCount = nearbyReports.size,
                     onReportClick = { navController.navigateToTab(TopLevelDestination.Report) },
                     onViewAllClick = { navController.navigateToTab(TopLevelDestination.Explore) },
                     onMapClick = { navController.navigateToTab(TopLevelDestination.Explore) },
@@ -68,11 +97,22 @@ fun PotholeApp(hasLocationPermission: Boolean = false) {
                 )
             }
             // TODO: Swap in the real screens as they're merged (see the steps above).
-            composable(TopLevelDestination.Explore.route) { ExploreScreen() }
+            composable(TopLevelDestination.Explore.route) {
+                ExploreScreen(
+                    nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
+                    yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
+                )
+            }
             composable(TopLevelDestination.Report.route) {
                 ReportScreen(
                     onBackClick = { navController.navigateToTab(TopLevelDestination.Home) },
                     hasLocationPermission = hasLocationPermission,
+                    onSubmit = { issueType, location ->
+                        scope.launch {
+                            repository.submit(newReport(issueType, location, userLocation))
+                            navController.navigateToTab(TopLevelDestination.Explore)
+                        }
+                    },
                 )
             }
             composable(TopLevelDestination.Profile.route) { PlaceholderScreen(title = "Profile") }

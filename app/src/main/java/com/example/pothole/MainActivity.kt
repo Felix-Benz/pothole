@@ -32,7 +32,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             PotholeTheme {
-                PotholeApp(hasLocationPermission = locationGranted)
+                PotholeApp(
+                    repository = (application as PotholeApplication).reports,
+                    hasLocationPermission = locationGranted,
+                )
             }
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
     hasLocationPermission: Boolean = false,
+    onSubmit: (issueType: String, location: String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     var issueType by rememberSaveable { mutableStateOf("") }
@@ -95,6 +97,22 @@ fun ReportScreen(
             placeholder = "Enter a location",
             iconRes = R.drawable.ic_place,
         )
+
+        Spacer(Modifier.height(32.dp))
+        Button(
+            onClick = {
+                onSubmit(issueType, location)
+                issueType = ""
+            },
+            enabled = issueType.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Text("Submit report", fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
