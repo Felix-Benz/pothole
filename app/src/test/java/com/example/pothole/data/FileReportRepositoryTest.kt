@@ -4,6 +4,7 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,74 @@ class FileReportRepositoryTest {
     @Test
     fun confirmSurvivesRestart() = runBlocking {
         repository().confirm("1")
-        assertEquals(13, repository().report("1").first()?.confirmations)
+        val saved = repository().report("1").first()
+        assertEquals(13, saved?.confirmations)
+        assertEquals(listOf("me"), saved?.confirmedBy)
+    }
+
+    @Test
+    fun confirmingAgainRemovesTheConfirmation() = runBlocking {
+        val repo = repository()
+        repo.confirm("1")
+        repo.confirm("1")
+        val saved = repository().report("1").first()
+        assertEquals(12, saved?.confirmations)
+        assertTrue(saved!!.confirmedBy.isEmpty())
+        assertTrue(saved.canBeConfirmedBy("me"))
+    }
+
+    @Test
+    fun removedConfirmationCanBeAddedAgain() = runBlocking {
+        val repo = repository()
+        repo.confirm("1")
+        repo.confirm("1")
+        repo.confirm("1")
+        val saved = repo.report("1").first()
+        assertEquals(13, saved?.confirmations)
+        assertEquals(listOf("me"), saved?.confirmedBy)
+    }
+
+    @Test
+    fun userCannotConfirmOwnReport() = runBlocking {
+        val repo = repository()
+        val saved = repo.submit(Report(issueType = "Pothole", latitude = lat, longitude = lon))
+        repo.confirm(saved.id)
+        val reopened = repository().report(saved.id).first()
+        assertEquals(0, reopened?.confirmations)
+        assertTrue(reopened!!.confirmedBy.isEmpty())
+        assertFalse(reopened.canBeConfirmedBy("me"))
+    }
+
+    @Test
+    fun statusUpdateSurvivesRestart() = runBlocking {
+        repository().updateStatus("1", ReportStatus.FixInProgress)
+        assertEquals(ReportStatus.FixInProgress, repository().report("1").first()?.status)
+
+        repository().updateStatus("1", ReportStatus.Resolved)
+        val reopened = repository().report("1").first()
+        assertEquals(ReportStatus.Resolved, reopened?.status)
+        assertEquals(12, reopened?.confirmations)
+    }
+
+    @Test
+    fun selectingTheCurrentStatusClearsIt() = runBlocking {
+        val repo = repository()
+        repo.updateStatus("1", ReportStatus.FixInProgress)
+        repo.updateStatus("1", ReportStatus.FixInProgress)
+        assertEquals(ReportStatus.Active, repository().report("1").first()?.status)
+
+        repo.updateStatus("1", ReportStatus.Resolved)
+        repo.updateStatus("1", ReportStatus.Resolved)
+        val reopened = repository().report("1").first()
+        assertEquals(ReportStatus.Active, reopened?.status)
+        assertEquals(12, reopened?.confirmations)
+    }
+
+    @Test
+    fun statusUpdateLeavesOtherReportsAlone() = runBlocking {
+        repository().updateStatus("1", ReportStatus.Resolved)
+        assertEquals(ReportStatus.Resolved, repository().report("1").first()?.status)
+        assertEquals(ReportStatus.Active, repository().report("2").first()?.status)
+        assertEquals(ReportStatus.InReview, repository().report("3").first()?.status)
     }
 }

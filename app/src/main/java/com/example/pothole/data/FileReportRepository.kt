@@ -17,7 +17,7 @@ import org.json.JSONObject
 class FileReportRepository(
     private val file: File,
     seedJson: () -> String,
-    private val currentUserId: String = "me",
+    override val currentUserId: String = "me",
 ) : ReportRepository {
 
     private val reports = MutableStateFlow(parseReports(if (file.exists()) file.readText() else seedJson()))
@@ -44,7 +44,32 @@ class FileReportRepository(
 
     override suspend fun confirm(id: String) {
         updateAndSave { list ->
-            list.map { if (it.id == id) it.copy(confirmations = it.confirmations + 1) else it }
+            list.map { report ->
+                when {
+                    report.id != id -> report
+                    currentUserId in report.confirmedBy -> report.copy(
+                        confirmations = (report.confirmations - 1).coerceAtLeast(0),
+                        confirmedBy = report.confirmedBy - currentUserId,
+                    )
+                    report.canBeConfirmedBy(currentUserId) -> report.copy(
+                        confirmations = report.confirmations + 1,
+                        confirmedBy = report.confirmedBy + currentUserId,
+                    )
+                    else -> report
+                }
+            }
+        }
+    }
+
+    override suspend fun updateStatus(id: String, status: ReportStatus) {
+        updateAndSave { list ->
+            list.map { report ->
+                if (report.id != id) {
+                    report
+                } else {
+                    report.copy(status = if (report.status == status) ReportStatus.Active else status)
+                }
+            }
         }
     }
 
@@ -80,6 +105,7 @@ internal fun parseReports(json: String): List<Report> {
             status = ReportStatus.valueOf(o.optString("status", ReportStatus.Active.name)),
             createdAt = o.optLong("createdAt"),
             confirmations = o.optInt("confirmations"),
+            confirmedBy = o.optJSONArray("confirmedBy").toStringList(),
             photoUrl = if (o.isNull("photoUrl")) null else o.getString("photoUrl"),
         )
     }
@@ -98,6 +124,10 @@ internal fun List<Report>.toJson(): String = JSONArray(
             .put("status", it.status.name)
             .put("createdAt", it.createdAt)
             .put("confirmations", it.confirmations)
+            .put("confirmedBy", JSONArray(it.confirmedBy))
             .put("photoUrl", it.photoUrl)
     },
 ).toString(2)
+
+private fun JSONArray?.toStringList(): List<String> =
+    if (this == null) emptyList() else List(length()) { getString(it) }

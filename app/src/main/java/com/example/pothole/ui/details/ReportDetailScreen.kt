@@ -15,14 +15,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.pothole.data.Report
 import com.example.pothole.data.ReportStatus
+import com.example.pothole.data.canBeConfirmedBy
 import com.example.pothole.ui.components.BackTopBar
 import com.example.pothole.ui.theme.PotholeTheme
 
 @Composable
 fun ReportDetailScreen(
     report: Report?,
+    currentUserId: String,
     onBackClick: () -> Unit,
     onConfirm: () -> Unit,
+    onUpdateStatus: (ReportStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -40,7 +43,16 @@ fun ReportDetailScreen(
             Spacer(Modifier.height(24.dp))
             ReportStatusSection(report.status)
             Spacer(Modifier.height(24.dp))
-            ConfirmSection(confirmations = report.confirmations, onConfirm = onConfirm)
+            ConfirmSection(
+                confirmations = report.confirmations,
+                status = report.status,
+                canConfirm = report.canBeConfirmedBy(currentUserId),
+                hasConfirmed = currentUserId in report.confirmedBy,
+                isOwnReport = report.reporterId == currentUserId,
+                onSeeThisToo = onConfirm,
+                onFixInProgress = { onUpdateStatus(ReportStatus.FixInProgress) },
+                onResolved = { onUpdateStatus(ReportStatus.Resolved) },
+            )
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -59,6 +71,12 @@ internal val previewReport = Report(
 @Composable
 private fun ReportDetailScreenPreview() {
     PotholeTheme {
-        ReportDetailScreen(report = previewReport, onBackClick = {}, onConfirm = {})
+        ReportDetailScreen(
+            report = previewReport,
+            currentUserId = "me",
+            onBackClick = {},
+            onConfirm = {},
+            onUpdateStatus = {},
+        )
     }
 }

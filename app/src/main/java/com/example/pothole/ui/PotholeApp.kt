@@ -111,8 +111,10 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     val report by remember(id) { repository.report(id) }.collectAsState(initial = null)
                     ReportDetailScreen(
                         report = report,
+                        currentUserId = repository.currentUserId,
                         onBackClick = { navController.popBackStack() },
                         onConfirm = { scope.launch { repository.confirm(id) } },
+                        onUpdateStatus = { status -> scope.launch { repository.updateStatus(id, status) } },
                     )
                 }
             }

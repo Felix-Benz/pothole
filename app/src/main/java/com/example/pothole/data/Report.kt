@@ -9,6 +9,7 @@ import kotlin.math.sqrt
 enum class ReportStatus(val label: String) {
     Active("Active"),
     InReview("In review"),
+    FixInProgress("Fix in progress"),
     Resolved("Resolved"),
 }
 
@@ -23,8 +24,13 @@ data class Report(
     val status: ReportStatus = ReportStatus.Active,
     val createdAt: Long = 0L,
     val confirmations: Int = 0,
+    val confirmedBy: List<String> = emptyList(),
     val photoUrl: String? = null,
 )
+
+/** A neighbor has at most one confirmation on a report, and can remove it. The person who filed it cannot confirm it. */
+fun Report.canBeConfirmedBy(userId: String): Boolean =
+    reporterId != userId && userId !in confirmedBy
 
 fun Report.distanceMilesFrom(latitude: Double, longitude: Double): Double {
     val dLat = Math.toRadians(this.latitude - latitude)
