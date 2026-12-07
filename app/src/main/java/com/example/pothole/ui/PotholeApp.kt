@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.pothole.ui.explore.ExploreScreen
 import com.example.pothole.ui.home.HomeScreen
 import com.example.pothole.ui.navigation.PlaceholderScreen
 import com.example.pothole.ui.navigation.PotholeBottomBar
@@ -67,7 +68,7 @@ fun PotholeApp(hasLocationPermission: Boolean = false) {
                 )
             }
             // TODO: Swap in the real screens as they're merged (see the steps above).
-            composable(TopLevelDestination.Explore.route) { PlaceholderScreen(title = "Explore") }
+            composable(TopLevelDestination.Explore.route) { ExploreScreen() }
             composable(TopLevelDestination.Report.route) {
                 ReportScreen(
                     onBackClick = { navController.navigateToTab(TopLevelDestination.Home) },
