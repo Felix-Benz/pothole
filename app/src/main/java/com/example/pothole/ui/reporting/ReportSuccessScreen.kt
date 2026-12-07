@@ -107,15 +107,28 @@ private fun PrototypeRewardCard() {
 
 @Composable
 private fun ConfirmationButton(text: String, onClick: () -> Unit, primary: Boolean) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().height(60.dp),
-        shape = RoundedCornerShape(18.dp),
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(60.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) Teal else CardWhite,
-            contentColor = if (primary) CardWhite else ForestGreen,
-        )) {
-        Text(text, modifier = Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = null,
-            tint = if (primary) CardWhite else Teal)
+            containerColor = if (primary) Lime else ForestGreen,
+            contentColor = if (primary) ForestGreen else CardWhite,
+        )
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_forward),
+            contentDescription = null,
+            tint = if (primary) ForestGreen else Lime,
+        )
     }
 }
 
