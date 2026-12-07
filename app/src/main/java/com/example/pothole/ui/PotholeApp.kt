@@ -19,11 +19,13 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.pothole.data.CampusCoordinates
 import com.example.pothole.data.Coordinates
 import com.example.pothole.data.ReportRepository
+import com.example.pothole.ui.details.ReportDetailScreen
 import com.example.pothole.ui.explore.ExploreScreen
 import com.example.pothole.ui.explore.toNearbyReport
 import com.example.pothole.ui.home.HomeScreen
@@ -95,12 +97,24 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     onProfileClick = { navController.navigateToTab(TopLevelDestination.Profile) },
                 )
             }
-            composable(TopLevelDestination.Explore.route) {
-                ExploreScreen(
-                    nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
-                    yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
-                    submittedReportId = submittedReportId,
-                )
+            navigation(startDestination = EXPLORE_LIST_ROUTE, route = TopLevelDestination.Explore.route) {
+                composable(EXPLORE_LIST_ROUTE) {
+                    ExploreScreen(
+                        nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
+                        yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
+                        onReportClick = { navController.navigate("$REPORT_DETAIL_PREFIX${it.id}") },
+                        submittedReportId = submittedReportId,
+                    )
+                }
+                composable("$REPORT_DETAIL_PREFIX{id}") { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    val report by remember(id) { repository.report(id) }.collectAsState(initial = null)
+                    ReportDetailScreen(
+                        report = report,
+                        onBackClick = { navController.popBackStack() },
+                        onConfirm = { scope.launch { repository.confirm(id) } },
+                    )
+                }
             }
             composable(TopLevelDestination.Report.route) {
                 ReportScreen(
@@ -153,6 +167,9 @@ private fun NavHostController.leaveConfirmation(tab: TopLevelDestination) {
         restoreState = true
     }
 }
+
+private const val EXPLORE_LIST_ROUTE = "explore/list"
+private const val REPORT_DETAIL_PREFIX = "explore/report/"
 
 /**
  * Standard tab switching: keep only one copy of each tab on the back stack, and save /
