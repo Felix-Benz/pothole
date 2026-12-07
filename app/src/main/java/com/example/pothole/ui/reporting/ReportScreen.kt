@@ -1,5 +1,9 @@
 package com.example.pothole.ui.reporting
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -15,8 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -44,11 +48,24 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
     hasLocationPermission: Boolean = false,
+    isSubmitting: Boolean = false,
+    submissionError: String? = null,
     onSubmit: (issueType: String, location: String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     var issueType by rememberSaveable { mutableStateOf("") }
     var location by rememberSaveable { mutableStateOf("") }
+    var additionalInfo by rememberSaveable { mutableStateOf("") }
+    var photoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) photoUri = uri
+    }
+    val openPhotoPicker = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     // Identifies user location if allowed
     LaunchedEffect(hasLocationPermission) {
@@ -98,21 +115,123 @@ fun ReportScreen(
             iconRes = R.drawable.ic_place,
         )
 
-        Spacer(Modifier.height(32.dp))
-        Button(
-            onClick = {
-                onSubmit(issueType, location)
-                issueType = ""
-            },
-            enabled = issueType.isNotBlank(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(14.dp),
-        ) {
-            Text("Submit report", fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(20.dp))
+        FieldLabel("Additional information")
+        Spacer(Modifier.height(8.dp))
+        ReportTextField(
+            value = additionalInfo,
+            onValueChange = { additionalInfo = it },
+            placeholder = "Enter a description",
+            minLines = 3,
+        )
+
+        Spacer(Modifier.height(20.dp))
+        if (photoUri == null) {
+            AttachPhotoButton(
+                onClick = openPhotoPicker,
+            )
+        } else {
+            PhotoAttachedPanel(onRemove = { photoUri = null })
         }
+
+        Spacer(Modifier.height(32.dp))
+        if (submissionError != null) {
+            Text(submissionError, color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(12.dp))
+        }
+        SubmitReportButton(
+            onClick = { onSubmit(issueType, location) },
+            isSubmitting = isSubmitting,
+        )
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+// Teal "Submit report" button with an arrow on the right
+@Composable
+private fun SubmitReportButton(onClick: () -> Unit, isSubmitting: Boolean = false) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(enabled = !isSubmitting, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (isSubmitting) "Submitting…" else "Submit report",
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_forward),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
+    }
+}
+
+// Attached photo button
+@Composable
+private fun AttachPhotoButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_camera),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = "Attach sample photo",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+// Panel shown when a picture is attached
+@Composable
+private fun PhotoAttachedPanel(onRemove: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_check),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = "Photo attached",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onRemove) {
+            Icon(
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = "Remove photo",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -131,23 +250,27 @@ private fun FieldLabel(text: String = "Issue type") {
 private fun ReportTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    iconRes: Int,
+    iconRes: Int? = null,
     placeholder: String = "Enter an issue",
+    minLines: Int = 1,
 ) {
     val colors = MaterialTheme.colorScheme
     TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
+        singleLine = minLines == 1,
+        minLines = minLines,
         shape = RoundedCornerShape(14.dp),
         placeholder = { Text(placeholder) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = colors.primary,
-            )
+        leadingIcon = iconRes?.let { res ->
+            {
+                Icon(
+                    painter = painterResource(res),
+                    contentDescription = null,
+                    tint = colors.primary,
+                )
+            }
         },
         colors = TextFieldDefaults.colors(
             focusedContainerColor = colors.surface,

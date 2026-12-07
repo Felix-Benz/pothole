@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -39,20 +38,21 @@ class FileReportRepository(
             reporterId = currentUserId,
             createdAt = System.currentTimeMillis(),
         )
-        reports.update { it + saved }
-        save()
+        updateAndSave { it + saved }
         return saved
     }
 
     override suspend fun confirm(id: String) {
-        reports.update { list ->
+        updateAndSave { list ->
             list.map { if (it.id == id) it.copy(confirmations = it.confirmations + 1) else it }
         }
-        save()
     }
 
-    private suspend fun save() = writeLock.withLock {
-        withContext(Dispatchers.IO) { file.writeText(reports.value.toJson()) }
+    // Publish only after writing succeeds, so a failed save never appears as a submitted report.
+    private suspend fun updateAndSave(transform: (List<Report>) -> List<Report>) = writeLock.withLock {
+        val updated = transform(reports.value)
+        withContext(Dispatchers.IO) { file.writeText(updated.toJson()) }
+        reports.value = updated
     }
 
     companion object {
