@@ -109,7 +109,9 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     isSubmitting = isSubmitting,
                     submissionError = submissionError,
                     onSubmit = { issueType, location ->
-                        if (!isSubmitting) {
+                        if (issueType.isBlank()) {
+                            submissionError = "Please enter an issue type."
+                        } else if (!isSubmitting) {
                             isSubmitting = true
                             submissionError = null
                             scope.launch {
