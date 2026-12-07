@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -30,30 +31,26 @@ import com.example.pothole.ui.navigation.PlaceholderScreen
 import com.example.pothole.ui.navigation.PotholeBottomBar
 import com.example.pothole.ui.navigation.TopLevelDestination
 import com.example.pothole.ui.reporting.ReportScreen
+import com.example.pothole.ui.reporting.ReportSuccessScreen
 import com.example.pothole.ui.reporting.fetchCurrentLocation
 import com.example.pothole.ui.reporting.newReport
 import com.example.pothole.ui.theme.Background
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /**
- * App shell: the bottom navigation bar plus the screen for the selected tab.
- *
- * Connecting a teammate's screen to its tab:
- *  1. Merge their branch.
- *  2. In the NavHost below, replace that tab's PlaceholderScreen(...) with their screen,
- *     e.g. `composable(TopLevelDestination.Report.route) { ReportScreen() }`, and import it.
- *  3. Their screen should NOT have its own bottom bar or system-bar padding: this Scaffold
- *     already draws the bar and pads the content. It can just fill the space it's given.
- *  4. To jump to another tab from inside a screen (e.g. "Back to home"), give the screen a
- *     callback parameter like `onBackToHome: () -> Unit` and pass
- *     `{ navController.navigateToTab(TopLevelDestination.Home) }` here, the same way
- *     HomeScreen's buttons are wired up.
+ * Owns navigation, shared report lists, and submission state. Screens send callbacks here;
+ * the repository persists changes and its flows refresh Home and Explore automatically.
+ * This scaffold supplies content padding and the bottom bar for the main tabs.
  */
 @Composable
 fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = false) {
     val navController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var isSubmitting by remember { mutableStateOf(false) }
+    var submissionError by remember { mutableStateOf<String?>(null) }
+    var submittedReportId by rememberSaveable { mutableStateOf<String?>(null) }
 
     var userLocation by remember { mutableStateOf(CampusCoordinates) }
     LaunchedEffect(hasLocationPermission) {
@@ -76,10 +73,12 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
         modifier = Modifier.fillMaxSize(),
         containerColor = Background,
         bottomBar = {
-            PotholeBottomBar(
-                selected = selectedTab,
-                onSelect = { navController.navigateToTab(it) },
-            )
+            if (currentDestination?.route != "report-success") {
+                PotholeBottomBar(
+                    selected = selectedTab,
+                    onSelect = { navController.navigateToTab(it) },
+                )
+            }
         },
     ) { innerPadding ->
         NavHost(
@@ -96,27 +95,60 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     onProfileClick = { navController.navigateToTab(TopLevelDestination.Profile) },
                 )
             }
-            // TODO: Swap in the real screens as they're merged (see the steps above).
             composable(TopLevelDestination.Explore.route) {
                 ExploreScreen(
                     nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
                     yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
+                    submittedReportId = submittedReportId,
                 )
             }
             composable(TopLevelDestination.Report.route) {
                 ReportScreen(
                     onBackClick = { navController.navigateToTab(TopLevelDestination.Home) },
                     hasLocationPermission = hasLocationPermission,
+                    isSubmitting = isSubmitting,
+                    submissionError = submissionError,
                     onSubmit = { issueType, location ->
-                        scope.launch {
-                            repository.submit(newReport(issueType, location, userLocation))
-                            navController.navigateToTab(TopLevelDestination.Explore)
+                        if (!isSubmitting) {
+                            isSubmitting = true
+                            submissionError = null
+                            scope.launch {
+                                try {
+                                    val saved = repository.submit(newReport(issueType, location, userLocation))
+                                    submittedReportId = saved.id
+                                    navController.navigate("report-success") {
+                                        popUpTo(TopLevelDestination.Report.route) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    submissionError = "Couldn't save your report. Please try again."
+                                } finally {
+                                    isSubmitting = false
+                                }
+                            }
                         }
                     },
                 )
             }
+            composable("report-success") {
+                ReportSuccessScreen(
+                    onViewReport = { navController.leaveConfirmation(TopLevelDestination.Explore) },
+                    onBackToHome = { navController.leaveConfirmation(TopLevelDestination.Home) },
+                )
+            }
             composable(TopLevelDestination.Profile.route) { PlaceholderScreen(title = "Profile") }
         }
+    }
+}
+
+/** Leave the completed form behind rather than restoring it on the next report. */
+private fun NavHostController.leaveConfirmation(tab: TopLevelDestination) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id)
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

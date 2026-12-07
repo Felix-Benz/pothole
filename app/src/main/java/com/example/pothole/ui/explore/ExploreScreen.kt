@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -87,10 +89,19 @@ fun ExploreScreen(
     nearbyReports: List<NearbyReport> = sampleNearbyReports,
     yourReports: List<NearbyReport> = emptyList(),
     onReportClick: (NearbyReport) -> Unit = {},
+    submittedReportId: String? = null,
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(ExploreTab.Nearby) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(submittedReportId) {
+        if (submittedReportId != null) {
+            selectedTab = ExploreTab.Yours
+            listState.scrollToItem(0)
+        }
+    }
 
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .background(Background)

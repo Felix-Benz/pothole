@@ -1,7 +1,5 @@
 package com.example.pothole.ui.reporting
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -42,7 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.example.pothole.R
 import com.example.pothole.ui.theme.PotholeTheme
 
@@ -51,6 +48,8 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
     hasLocationPermission: Boolean = false,
+    isSubmitting: Boolean = false,
+    submissionError: String? = null,
     onSubmit: (issueType: String, location: String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
@@ -67,10 +66,6 @@ fun ReportScreen(
     val openPhotoPicker = {
         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
-
-    val cameraPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { openPhotoPicker() }
 
     // Identifies user location if allowed
     LaunchedEffect(hasLocationPermission) {
@@ -133,20 +128,20 @@ fun ReportScreen(
         Spacer(Modifier.height(20.dp))
         if (photoUri == null) {
             AttachPhotoButton(
-                onClick = {
-                    val granted = ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED
-                    if (granted) openPhotoPicker() else cameraPermission.launch(Manifest.permission.CAMERA)
-                },
+                onClick = openPhotoPicker,
             )
         } else {
             PhotoAttachedPanel(onRemove = { photoUri = null })
         }
 
         Spacer(Modifier.height(32.dp))
+        if (submissionError != null) {
+            Text(submissionError, color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(12.dp))
+        }
         SubmitReportButton(
-            onClick = { onSubmit(issueType, location) }
+            onClick = { onSubmit(issueType, location) },
+            isSubmitting = isSubmitting,
         )
         Spacer(Modifier.height(24.dp))
     }
@@ -154,18 +149,18 @@ fun ReportScreen(
 
 // Teal "Submit report" button with an arrow on the right
 @Composable
-private fun SubmitReportButton(onClick: () -> Unit) {
+private fun SubmitReportButton(onClick: () -> Unit, isSubmitting: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onClick)
+            .clickable(enabled = !isSubmitting, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Submit report",
+            text = if (isSubmitting) "Submitting…" else "Submit report",
             color = MaterialTheme.colorScheme.onPrimary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
