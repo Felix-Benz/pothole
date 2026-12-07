@@ -35,3 +35,8 @@ fun Report.distanceMilesFrom(latitude: Double, longitude: Double): Double {
 }
 
 private const val EARTH_RADIUS_MILES = 3958.8
+
+data class Coordinates(val latitude: Double, val longitude: Double)
+
+/** Where the seed reports are placed; used when the phone's location isn't available. */
+val CampusCoordinates = Coordinates(39.68, -75.75)

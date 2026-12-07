@@ -39,6 +39,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pothole.R
+import com.example.pothole.data.Coordinates
+import com.example.pothole.data.Report
+import com.example.pothole.data.ReportStatus
+import com.example.pothole.data.distanceMilesFrom
 import com.example.pothole.ui.theme.Background
 import com.example.pothole.ui.theme.CardWhite
 import com.example.pothole.ui.theme.ForestGreen
@@ -49,14 +53,22 @@ import com.example.pothole.ui.theme.Teal
 
 private enum class ExploreTab { Nearby, Yours }
 
-enum class ReportStatus(val label: String) { Active("Active"), InReview("In review") }
-
 data class NearbyReport(
     val issue: String,
     val street: String,
     val distanceMiles: Double,
     val status: ReportStatus,
     @param:DrawableRes val icon: Int = R.drawable.ic_warning,
+    val id: String = "",
+)
+
+fun Report.toNearbyReport(from: Coordinates) = NearbyReport(
+    issue = issueType,
+    street = street,
+    distanceMiles = distanceMilesFrom(from.latitude, from.longitude),
+    status = status,
+    icon = if (issueType == "Streetlight") R.drawable.ic_flag else R.drawable.ic_warning,
+    id = id,
 )
 
 private val sampleNearbyReports = listOf(
@@ -73,6 +85,7 @@ private val sampleNearbyReports = listOf(
 fun ExploreScreen(
     modifier: Modifier = Modifier,
     nearbyReports: List<NearbyReport> = sampleNearbyReports,
+    yourReports: List<NearbyReport> = emptyList(),
     onReportClick: (NearbyReport) -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(ExploreTab.Nearby) }
@@ -147,8 +160,16 @@ fun ExploreScreen(
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
             }
-        } else {
+        } else if (yourReports.isEmpty()) {
             item { NoReportsMessage() }
+        } else {
+            items(yourReports) { report ->
+                ReportCard(
+                    report = report,
+                    onClick = { onReportClick(report) },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
         }
     }
 }
@@ -230,7 +251,7 @@ private fun ReportCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "${report.street} · ${report.distanceMiles} mi",
+                text = "${report.street} · ${"%.1f".format(report.distanceMiles)} mi",
                 color = MutedText,
                 fontSize = 14.sp,
             )
