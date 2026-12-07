@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ fun ReportScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
     hasLocationPermission: Boolean = false,
+    onSubmit: (issueType: String, location: String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     var issueType by rememberSaveable { mutableStateOf("") }

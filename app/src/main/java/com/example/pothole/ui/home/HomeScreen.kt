@@ -45,8 +45,8 @@ import com.example.pothole.ui.theme.Teal
 /**
  * Home tab (frame 1 of the Figma prototype).
  *
- * The click callbacks do nothing yet. They get connected to the other screens
- * once navigation is added, e.g. onReportClick -> "New report" screen.
+ * The click callbacks are wired up in PotholeApp: they switch to the matching tab
+ * (Report, Explore or Profile).
  */
 @Composable
 fun HomeScreen(

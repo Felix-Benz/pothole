@@ -1,0 +1,103 @@
+package com.example.pothole.data
+
+import android.content.Context
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Starts from the bundled seed reports, then keeps every change in [file] so it survives restarts. */
+class FileReportRepository(
+    private val file: File,
+    seedJson: () -> String,
+    private val currentUserId: String = "me",
+) : ReportRepository {
+
+    private val reports = MutableStateFlow(parseReports(if (file.exists()) file.readText() else seedJson()))
+    private val writeLock = Mutex()
+
+    override fun nearbyReports(latitude: Double, longitude: Double): Flow<List<Report>> =
+        reports.map { list -> list.sortedBy { it.distanceMilesFrom(latitude, longitude) } }
+
+    override fun myReports(): Flow<List<Report>> =
+        reports.map { list -> list.filter { it.reporterId == currentUserId } }
+
+    override fun report(id: String): Flow<Report?> =
+        reports.map { list -> list.find { it.id == id } }
+
+    override suspend fun submit(report: Report): Report {
+        val saved = report.copy(
+            id = UUID.randomUUID().toString(),
+            reporterId = currentUserId,
+            createdAt = System.currentTimeMillis(),
+        )
+        reports.update { it + saved }
+        save()
+        return saved
+    }
+
+    override suspend fun confirm(id: String) {
+        reports.update { list ->
+            list.map { if (it.id == id) it.copy(confirmations = it.confirmations + 1) else it }
+        }
+        save()
+    }
+
+    private suspend fun save() = writeLock.withLock {
+        withContext(Dispatchers.IO) { file.writeText(reports.value.toJson()) }
+    }
+
+    companion object {
+        private const val FILE_NAME = "reports.json"
+
+        fun create(context: Context) = FileReportRepository(
+            file = File(context.filesDir, FILE_NAME),
+            seedJson = { context.assets.open(FILE_NAME).bufferedReader().use { it.readText() } },
+        )
+    }
+}
+
+internal fun parseReports(json: String): List<Report> {
+    val array = JSONArray(json)
+    return List(array.length()) { i ->
+        val o = array.getJSONObject(i)
+        Report(
+            id = o.getString("id"),
+            reporterId = o.optString("reporterId"),
+            issueType = o.getString("issueType"),
+            description = o.optString("description"),
+            latitude = o.getDouble("latitude"),
+            longitude = o.getDouble("longitude"),
+            street = o.optString("street"),
+            status = ReportStatus.valueOf(o.optString("status", ReportStatus.Active.name)),
+            createdAt = o.optLong("createdAt"),
+            confirmations = o.optInt("confirmations"),
+            photoUrl = if (o.isNull("photoUrl")) null else o.getString("photoUrl"),
+        )
+    }
+}
+
+internal fun List<Report>.toJson(): String = JSONArray(
+    map {
+        JSONObject()
+            .put("id", it.id)
+            .put("reporterId", it.reporterId)
+            .put("issueType", it.issueType)
+            .put("description", it.description)
+            .put("latitude", it.latitude)
+            .put("longitude", it.longitude)
+            .put("street", it.street)
+            .put("status", it.status.name)
+            .put("createdAt", it.createdAt)
+            .put("confirmations", it.confirmations)
+            .put("photoUrl", it.photoUrl)
+    },
+).toString(2)
