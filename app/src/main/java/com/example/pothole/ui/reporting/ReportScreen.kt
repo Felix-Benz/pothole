@@ -146,8 +146,9 @@ fun ReportScreen(
         }
 
         Spacer(Modifier.height(32.dp))
-        // Not connected to anything yet
-        SubmitReportButton(onClick = {})
+        SubmitReportButton(
+            onClick = { onSubmit(issueType, location) }
+        )
         Spacer(Modifier.height(24.dp))
     }
 }
