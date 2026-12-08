@@ -48,6 +48,7 @@ fun ConfirmSection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         val canSeeThisToo = canConfirm || hasConfirmed
+        val canUndoConfirmation = hasConfirmed && !hasVotedFixInProgress
         val confirmContent = when {
             !canSeeThisToo -> Teal.copy(alpha = 0.45f)
             hasConfirmed -> CardWhite
@@ -60,7 +61,7 @@ fun ConfirmSection(
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (hasConfirmed && canSeeThisToo) Teal else SoftGreen)
                 .border(1.dp, if (canSeeThisToo) Teal else Teal.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                .clickable(enabled = canSeeThisToo, onClick = onSeeThisToo)
+                .clickable(enabled = canConfirm || canUndoConfirmation, onClick = onSeeThisToo)
                 .padding(horizontal = 17.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -72,7 +73,7 @@ fun ConfirmSection(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                text = seeThisTooLabel(hasConfirmed, confirmations),
+                text = seeThisTooLabel(hasConfirmed, confirmations, canUndo = canUndoConfirmation),
                 color = confirmContent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,

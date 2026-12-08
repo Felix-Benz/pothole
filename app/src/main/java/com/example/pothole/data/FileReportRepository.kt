@@ -52,6 +52,7 @@ class FileReportRepository(
             list.map { report ->
                 when {
                     report.id != id -> report
+                    currentUserId in report.confirmedBy && currentUserId in report.fixInProgressBy -> report
                     currentUserId in report.confirmedBy -> report.copy(
                         confirmations = (report.confirmations - 1).coerceAtLeast(0),
                         confirmedBy = report.confirmedBy - currentUserId,

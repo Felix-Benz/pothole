@@ -11,8 +11,10 @@ fun trackingTitle(
     hasVotedRepair: Boolean,
     hasVotedResolved: Boolean,
 ): String = when {
-    status == ReportStatus.Resolved || hasVotedResolved -> "Resolved"
-    status == ReportStatus.InRepair || hasVotedRepair -> "Under repair"
+    status == ReportStatus.Resolved -> "Resolved"
+    hasVotedResolved -> "Marked as resolved"
+    status == ReportStatus.InRepair -> "Under repair"
+    hasVotedRepair -> "Marked as under repair"
     confirmations > 0 -> "Report confirmed"
     else -> "Report received"
 }
@@ -25,10 +27,12 @@ fun trackingSubtitle(
     hasVotedRepair: Boolean,
     hasVotedResolved: Boolean,
 ): String = when {
-    hasVotedResolved -> "Thank you for marking this as resolved."
+    status == ReportStatus.Resolved && hasVotedResolved -> "Thank you for marking this as resolved."
     status == ReportStatus.Resolved -> "This issue is resolved."
-    hasVotedRepair -> "Thank you for marking this as under repair."
+    hasVotedResolved -> "Waiting on neighbors to confirm"
+    status == ReportStatus.InRepair && hasVotedRepair -> "Thank you for marking this as under repair."
     status == ReportStatus.InRepair -> "This issue is under repair."
+    hasVotedRepair -> "Waiting on neighbors to confirm"
     confirmations > 0 -> when {
         isOwnReport -> "Your neighbors have verified your report."
         hasConfirmed -> "Thank you for confirming this report."
@@ -37,8 +41,11 @@ fun trackingSubtitle(
     else -> "Waiting for community review"
 }
 
-fun seeThisTooLabel(hasConfirmed: Boolean, confirmations: Int): String =
-    if (hasConfirmed) "Confirmed • $confirmations • Tap to undo" else "I see this too · $confirmations"
+fun seeThisTooLabel(hasConfirmed: Boolean, confirmations: Int, canUndo: Boolean = true): String = when {
+    hasConfirmed && canUndo -> "Confirmed • $confirmations • Tap to undo"
+    hasConfirmed -> "Confirmed • $confirmations"
+    else -> "I see this too · $confirmations"
+}
 
 fun reportedOnLabel(createdAt: Long): String? {
     if (createdAt <= 0L) return null

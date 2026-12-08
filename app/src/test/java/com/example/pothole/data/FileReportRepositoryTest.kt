@@ -227,6 +227,17 @@ class FileReportRepositoryTest {
     }
 
     @Test
+    fun repairVoteBlocksUnconfirming() = runBlocking {
+        val repo = repository("neighbor")
+        repo.toggleFixInProgress("2")
+        repo.confirm("2")
+        val saved = repo.report("2").first()
+        assertEquals(1, saved?.confirmations)
+        assertEquals(listOf("neighbor"), saved?.confirmedBy)
+        assertEquals(listOf("neighbor"), saved?.fixInProgressBy)
+    }
+
+    @Test
     fun repairVoteDoesNotConfirmTwice() = runBlocking {
         val repo = repository("neighbor")
         repo.confirm("2")

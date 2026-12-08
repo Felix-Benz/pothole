@@ -56,13 +56,13 @@ class ReportTrackingTest {
 
     @Test
     fun yourRepairVoteChangesTheCardBeforeTenNeighbors() {
-        assertEquals("Under repair", trackingTitle(ReportStatus.Reported, confirmations = 0, hasVotedRepair = true, hasVotedResolved = false))
+        assertEquals("Marked as under repair", trackingTitle(ReportStatus.Reported, confirmations = 0, hasVotedRepair = true, hasVotedResolved = false))
         assertEquals(
-            "Thank you for marking this as under repair.",
+            "Waiting on neighbors to confirm",
             trackingSubtitle(ReportStatus.Reported, confirmations = 0, isOwnReport = true, hasConfirmed = false, hasVotedRepair = true, hasVotedResolved = false),
         )
         assertEquals(
-            "Thank you for marking this as under repair.",
+            "Waiting on neighbors to confirm",
             trackingSubtitle(ReportStatus.Reported, confirmations = 1, isOwnReport = false, hasConfirmed = true, hasVotedRepair = true, hasVotedResolved = false),
         )
     }
@@ -82,13 +82,13 @@ class ReportTrackingTest {
 
     @Test
     fun yourResolvedVoteChangesTheCardBeforeTenNeighbors() {
-        assertEquals("Resolved", trackingTitle(ReportStatus.Reported, confirmations = 0, hasVotedRepair = false, hasVotedResolved = true))
+        assertEquals("Marked as resolved", trackingTitle(ReportStatus.Reported, confirmations = 0, hasVotedRepair = false, hasVotedResolved = true))
         assertEquals(
-            "Thank you for marking this as resolved.",
+            "Waiting on neighbors to confirm",
             trackingSubtitle(ReportStatus.Reported, confirmations = 0, isOwnReport = true, hasConfirmed = false, hasVotedRepair = false, hasVotedResolved = true),
         )
         assertEquals(
-            "Thank you for marking this as resolved.",
+            "Waiting on neighbors to confirm",
             trackingSubtitle(ReportStatus.Reported, confirmations = 1, isOwnReport = false, hasConfirmed = true, hasVotedRepair = false, hasVotedResolved = true),
         )
     }
@@ -97,6 +97,7 @@ class ReportTrackingTest {
     fun seeThisTooLabelChangesAfterConfirming() {
         assertEquals("I see this too · 3", seeThisTooLabel(hasConfirmed = false, confirmations = 3))
         assertEquals("Confirmed • 4 • Tap to undo", seeThisTooLabel(hasConfirmed = true, confirmations = 4))
+        assertEquals("Confirmed • 4", seeThisTooLabel(hasConfirmed = true, confirmations = 4, canUndo = false))
     }
 
     @Test
