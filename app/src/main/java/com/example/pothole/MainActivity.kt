@@ -13,9 +13,11 @@ import com.example.pothole.ui.reporting.LocationPermissions
 import com.example.pothole.ui.reporting.hasLocationPermission
 import com.example.pothole.ui.theme.PotholeTheme
 
+// MainActivity class
 class MainActivity : ComponentActivity() {
     private var locationGranted by mutableStateOf(false)
 
+    // Banana
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             locationGranted = results.values.any { it }
