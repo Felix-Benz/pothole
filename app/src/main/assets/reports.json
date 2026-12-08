@@ -7,7 +7,7 @@
     "latitude": 39.7051,
     "longitude": -75.73117,
     "street": "Over There Road",
-    "status": "Active",
+    "status": "Confirmed",
     "createdAt": 1792756800000,
     "confirmations": 12
   },
@@ -19,7 +19,7 @@
     "latitude": 39.66406,
     "longitude": -75.71412,
     "street": "Fix It Avenue",
-    "status": "Active",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   },
@@ -31,7 +31,7 @@
     "latitude": 39.62553,
     "longitude": -75.77576,
     "street": "Oak Street",
-    "status": "InReview",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   },
@@ -43,7 +43,7 @@
     "latitude": 39.69032,
     "longitude": -75.82603,
     "street": "Park Lane",
-    "status": "Active",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   },
@@ -55,7 +55,7 @@
     "latitude": 39.73856,
     "longitude": -75.77769,
     "street": "Cedar Road",
-    "status": "Active",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   },
@@ -67,7 +67,7 @@
     "latitude": 39.66817,
     "longitude": -75.83716,
     "street": "West Avenue",
-    "status": "InReview",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   },
@@ -79,7 +79,7 @@
     "latitude": 39.75707,
     "longitude": -75.73234,
     "street": "North Road",
-    "status": "Active",
+    "status": "Reported",
     "createdAt": 1792756800000,
     "confirmations": 0
   }

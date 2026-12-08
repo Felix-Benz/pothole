@@ -100,8 +100,10 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
             navigation(startDestination = EXPLORE_LIST_ROUTE, route = TopLevelDestination.Explore.route) {
                 composable(EXPLORE_LIST_ROUTE) {
                     ExploreScreen(
-                        nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
-                        yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
+                        nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation, repository.currentUserId) },
+                        yourReports = myReports.sortedByDescending { it.createdAt }.map {
+                            it.toNearbyReport(userLocation, repository.currentUserId)
+                        },
                         onReportClick = { navController.navigate("$REPORT_DETAIL_PREFIX${it.id}") },
                         submittedReportId = submittedReportId,
                     )
@@ -111,8 +113,12 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     val report by remember(id) { repository.report(id) }.collectAsState(initial = null)
                     ReportDetailScreen(
                         report = report,
+                        currentUserId = repository.currentUserId,
+                        userLocation = userLocation,
                         onBackClick = { navController.popBackStack() },
                         onConfirm = { scope.launch { repository.confirm(id) } },
+                        onFixInProgress = { scope.launch { repository.toggleFixInProgress(id) } },
+                        onResolved = { scope.launch { repository.toggleResolved(id) } },
                     )
                 }
             }
