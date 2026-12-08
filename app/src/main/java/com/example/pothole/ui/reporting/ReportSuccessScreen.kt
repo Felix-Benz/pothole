@@ -43,7 +43,10 @@ import com.example.pothole.ui.theme.Teal
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Confirmation of a persisted report. Reward copy mirrors the prototype, not a rewards ledger. */
+/**
+ * Screen displayed immediately after a user successfully submits a pothole report.
+ * Features success messaging, gamification/rewards card (+100 XP), and styled action buttons.
+ */
 @Composable
 fun ReportSuccessScreen(
     onViewReport: () -> Unit,
@@ -51,40 +54,109 @@ fun ReportSuccessScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().background(Background)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("REPORT SUBMITTED", color = Teal, fontSize = 13.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
+        // Top status label
+        Text(
+            text = "REPORT SUBMITTED",
+            color = Teal,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Start),
+        )
         Spacer(Modifier.height(44.dp))
-        Box(Modifier.size(112.dp).background(Lime, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_check), contentDescription = null,
-                tint = Teal, modifier = Modifier.size(44.dp))
+
+        // Success checkmark icon container in Lime
+        Box(
+            modifier = Modifier
+                .size(112.dp)
+                .background(Lime, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = Teal,
+                modifier = Modifier.size(44.dp),
+            )
         }
         Spacer(Modifier.height(28.dp))
-        Text("Good catch,\nneighbor!", color = ForestGreen, fontSize = 36.sp,
-            lineHeight = 44.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+
+        // Congratulatory headline
+        Text(
+            text = "Good catch,\nneighbor!",
+            color = ForestGreen,
+            fontSize = 36.sp,
+            lineHeight = 44.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(18.dp))
-        Text("Your report is in. Thanks for helping\nmake your neighborhood safer.",
-            color = MutedText, fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center)
+
+        // Subtitle message
+        Text(
+            text = "Your report is in. Thanks for helping\nmake your neighborhood safer.",
+            color = MutedText,
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(40.dp))
+
+        // Gamification reward card
         PrototypeRewardCard()
         Spacer(Modifier.height(36.dp))
-        ConfirmationButton("View your report", onViewReport, primary = true)
+
+        // Primary confirmation action ("View your report")
+        ConfirmationButton(
+            text = "View your report",
+            onClick = onViewReport,
+            primary = true,
+        )
         Spacer(Modifier.height(14.dp))
-        ConfirmationButton("Back to home", onBackToHome, primary = false)
+
+        // Secondary confirmation action ("Back to home")
+        ConfirmationButton(
+            text = "Back to home",
+            onClick = onBackToHome,
+            primary = false,
+        )
     }
 }
 
+/**
+ * Reward card component displaying earned XP and neighborhood rank.
+ */
 @Composable
 private fun PrototypeRewardCard() {
-    Column(Modifier.fillMaxWidth().background(ForestGreen, RoundedCornerShape(24.dp)).padding(20.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("+100 XP EARNED", color = ForestGreen, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.background(Lime, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp))
-            Canvas(Modifier.size(30.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ForestGreen, RoundedCornerShape(24.dp))
+            .padding(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // XP Earned badge
+            Text(
+                text = "+100 XP EARNED",
+                color = ForestGreen,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(Lime, CircleShape)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            // Drawn Star icon using Canvas
+            Canvas(modifier = Modifier.size(30.dp)) {
                 val star = Path()
                 repeat(10) { point ->
                     val angle = Math.PI * point / 5 - Math.PI / 2
@@ -98,13 +170,27 @@ private fun PrototypeRewardCard() {
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text("Level 3 unlocked", color = CardWhite, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = "Level 3 unlocked",
+            color = CardWhite,
+            fontSize = 25.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
         Spacer(Modifier.height(8.dp))
-        Text("Neighborhood champion", color = SoftGreen, fontSize = 15.sp)
+        Text(
+            text = "Neighborhood champion",
+            color = SoftGreen,
+            fontSize = 15.sp,
+        )
         Spacer(Modifier.height(12.dp))
     }
 }
 
+/**
+ * Reusable styled confirmation button for success actions.
+ * Primary buttons use a vibrant Lime background with Forest Green text/icon;
+ * secondary buttons use a solid Forest Green background with Card White text and Lime icon.
+ */
 @Composable
 private fun ConfirmationButton(text: String, onClick: () -> Unit, primary: Boolean) {
     Button(
@@ -116,7 +202,7 @@ private fun ConfirmationButton(text: String, onClick: () -> Unit, primary: Boole
         colors = ButtonDefaults.buttonColors(
             containerColor = if (primary) Lime else ForestGreen,
             contentColor = if (primary) ForestGreen else CardWhite,
-        )
+        ),
     ) {
         Text(
             text = text,
@@ -135,5 +221,7 @@ private fun ConfirmationButton(text: String, onClick: () -> Unit, primary: Boole
 @Preview(showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun ReportSuccessScreenPreview() {
-    PotholeTheme { ReportSuccessScreen(onViewReport = {}, onBackToHome = {}) }
+    PotholeTheme {
+        ReportSuccessScreen(onViewReport = {}, onBackToHome = {})
+    }
 }

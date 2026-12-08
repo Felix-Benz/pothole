@@ -13,11 +13,16 @@ import com.example.pothole.ui.reporting.LocationPermissions
 import com.example.pothole.ui.reporting.hasLocationPermission
 import com.example.pothole.ui.theme.PotholeTheme
 
-// MainActivity class
+/**
+ * Main Activity for the Pothole application.
+ * Responsible for initializing system-level UI (edge-to-edge), requesting runtime
+ * location permissions, and setting up the root Jetpack Compose UI container.
+ */
 class MainActivity : ComponentActivity() {
+    // State tracking whether location permissions are granted
     private var locationGranted by mutableStateOf(false)
 
-    // Banana
+    // Launcher to request runtime location permissions (fine and coarse)
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             locationGranted = results.values.any { it }
@@ -27,11 +32,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // Check if location permission is already granted; request if not
         locationGranted = hasLocationPermission(this)
         if (!locationGranted && savedInstanceState == null) {
             locationPermissionRequest.launch(LocationPermissions)
         }
 
+        // Set the root Compose content for the activity
         setContent {
             PotholeTheme {
                 PotholeApp(
