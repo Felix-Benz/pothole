@@ -100,8 +100,10 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
             navigation(startDestination = EXPLORE_LIST_ROUTE, route = TopLevelDestination.Explore.route) {
                 composable(EXPLORE_LIST_ROUTE) {
                     ExploreScreen(
-                        nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation) },
-                        yourReports = myReports.sortedByDescending { it.createdAt }.map { it.toNearbyReport(userLocation) },
+                        nearbyReports = nearbyReports.map { it.toNearbyReport(userLocation, repository.currentUserId) },
+                        yourReports = myReports.sortedByDescending { it.createdAt }.map {
+                            it.toNearbyReport(userLocation, repository.currentUserId)
+                        },
                         onReportClick = { navController.navigate("$REPORT_DETAIL_PREFIX${it.id}") },
                         submittedReportId = submittedReportId,
                     )

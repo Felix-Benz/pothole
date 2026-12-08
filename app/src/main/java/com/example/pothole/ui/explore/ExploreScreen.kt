@@ -45,7 +45,6 @@ import com.example.pothole.data.Coordinates
 import com.example.pothole.data.Report
 import com.example.pothole.data.ReportStatus
 import com.example.pothole.data.distanceMilesFrom
-import com.example.pothole.data.reviewsInProgress
 import com.example.pothole.ui.theme.Background
 import com.example.pothole.ui.theme.CardWhite
 import com.example.pothole.ui.theme.ForestGreen
@@ -63,21 +62,21 @@ data class NearbyReport(
     val status: ReportStatus,
     @param:DrawableRes val icon: Int = R.drawable.ic_warning,
     val id: String = "",
-    val reviews: List<String> = emptyList(),
+    val isYours: Boolean = false,
 )
 
-fun Report.toNearbyReport(from: Coordinates) = NearbyReport(
+fun Report.toNearbyReport(from: Coordinates, currentUserId: String) = NearbyReport(
     issue = issueType,
     street = street,
     distanceMiles = distanceMilesFrom(from.latitude, from.longitude),
     status = status,
-    reviews = reviewsInProgress(),
     icon = if (issueType == "Streetlight") R.drawable.ic_flag else R.drawable.ic_warning,
     id = id,
+    isYours = reporterId == currentUserId,
 )
 
 private val sampleNearbyReports = listOf(
-    NearbyReport("Pothole", "Over There Road", 2.0, ReportStatus.Confirmed),
+    NearbyReport("Pothole", "Over There Road", 2.0, ReportStatus.Confirmed, isYours = true),
     NearbyReport("Streetlight", "Fix It Avenue", 2.2, ReportStatus.Reported, R.drawable.ic_flag),
     NearbyReport("Curb", "Oak Street", 4.0, ReportStatus.Reported),
     NearbyReport("Pothole", "Park Lane", 4.1, ReportStatus.Reported),
@@ -234,61 +233,67 @@ private fun ReportCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(CardWhite)
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
+    Box(modifier) {
+        Row(
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(SoftGreen),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(CardWhite)
+                .clickable(onClick = onClick)
+                .padding(12.dp)
+                .padding(end = if (report.isYours) 16.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(report.icon),
-                contentDescription = null,
-                tint = Teal,
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = report.issue,
-                color = ForestGreen,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = "${report.street} · ${"%.1f".format(report.distanceMiles)} mi",
-                color = MutedText,
-                fontSize = 14.sp,
-            )
-            Text(
-                text = report.status.label,
-                color = Teal,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            report.reviews.forEach { review ->
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(SoftGreen),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(report.icon),
+                    contentDescription = null,
+                    tint = Teal,
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = review,
+                    text = report.issue,
+                    color = ForestGreen,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${report.street} · ${"%.1f".format(report.distanceMiles)} mi",
+                    color = MutedText,
+                    fontSize = 14.sp,
+                )
+                Text(
+                    text = report.status.label,
                     color = Teal,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                 )
             }
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MutedText,
+            )
         }
-        Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = MutedText,
-        )
+        if (report.isYours) {
+            Icon(
+                painter = painterResource(R.drawable.ic_star_outline),
+                contentDescription = "Your report",
+                tint = Teal,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 10.dp)
+                    .size(16.dp),
+            )
+        }
     }
 }
 
