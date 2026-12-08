@@ -37,6 +37,11 @@ class FileReportRepository(
             id = UUID.randomUUID().toString(),
             reporterId = currentUserId,
             createdAt = System.currentTimeMillis(),
+            status = ReportStatus.Reported,
+            confirmations = 0,
+            confirmedBy = emptyList(),
+            fixInProgressBy = emptyList(),
+            resolvedBy = emptyList(),
         )
         updateAndSave { it + saved }
         return saved
@@ -50,24 +55,49 @@ class FileReportRepository(
                     currentUserId in report.confirmedBy -> report.copy(
                         confirmations = (report.confirmations - 1).coerceAtLeast(0),
                         confirmedBy = report.confirmedBy - currentUserId,
-                    )
+                    ).withDerivedStatus()
                     report.canBeConfirmedBy(currentUserId) -> report.copy(
                         confirmations = report.confirmations + 1,
                         confirmedBy = report.confirmedBy + currentUserId,
-                    )
+                    ).withDerivedStatus()
                     else -> report
                 }
             }
         }
     }
 
-    override suspend fun updateStatus(id: String, status: ReportStatus) {
+    override suspend fun toggleFixInProgress(id: String) {
         updateAndSave { list ->
             list.map { report ->
                 if (report.id != id) {
                     report
+                } else if (currentUserId in report.fixInProgressBy) {
+                    report.copy(fixInProgressBy = report.fixInProgressBy - currentUserId).withDerivedStatus()
                 } else {
-                    report.copy(status = if (report.status == status) ReportStatus.Active else status)
+                    val confirmsToo = report.canBeConfirmedBy(currentUserId)
+                    report.copy(
+                        fixInProgressBy = report.fixInProgressBy + currentUserId,
+                        resolvedBy = report.resolvedBy - currentUserId,
+                        confirmations = if (confirmsToo) report.confirmations + 1 else report.confirmations,
+                        confirmedBy = if (confirmsToo) report.confirmedBy + currentUserId else report.confirmedBy,
+                    ).withDerivedStatus()
+                }
+            }
+        }
+    }
+
+    override suspend fun toggleResolved(id: String) {
+        updateAndSave { list ->
+            list.map { report ->
+                if (report.id != id) {
+                    report
+                } else if (currentUserId in report.resolvedBy) {
+                    report.copy(resolvedBy = report.resolvedBy - currentUserId).withDerivedStatus()
+                } else {
+                    report.copy(
+                        resolvedBy = report.resolvedBy + currentUserId,
+                        fixInProgressBy = report.fixInProgressBy - currentUserId,
+                    ).withDerivedStatus()
                 }
             }
         }
@@ -102,12 +132,13 @@ internal fun parseReports(json: String): List<Report> {
             latitude = o.getDouble("latitude"),
             longitude = o.getDouble("longitude"),
             street = o.optString("street"),
-            status = ReportStatus.valueOf(o.optString("status", ReportStatus.Active.name)),
             createdAt = o.optLong("createdAt"),
             confirmations = o.optInt("confirmations"),
             confirmedBy = o.optJSONArray("confirmedBy").toStringList(),
+            fixInProgressBy = o.optJSONArray("fixInProgressBy").toStringList(),
+            resolvedBy = o.optJSONArray("resolvedBy").toStringList(),
             photoUrl = if (o.isNull("photoUrl")) null else o.getString("photoUrl"),
-        )
+        ).withoutOverlappingVotes().withDerivedStatus()
     }
 }
 
@@ -125,6 +156,8 @@ internal fun List<Report>.toJson(): String = JSONArray(
             .put("createdAt", it.createdAt)
             .put("confirmations", it.confirmations)
             .put("confirmedBy", JSONArray(it.confirmedBy))
+            .put("fixInProgressBy", JSONArray(it.fixInProgressBy))
+            .put("resolvedBy", JSONArray(it.resolvedBy))
             .put("photoUrl", it.photoUrl)
     },
 ).toString(2)

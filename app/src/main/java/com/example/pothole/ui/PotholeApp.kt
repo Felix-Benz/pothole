@@ -112,9 +112,11 @@ fun PotholeApp(repository: ReportRepository, hasLocationPermission: Boolean = fa
                     ReportDetailScreen(
                         report = report,
                         currentUserId = repository.currentUserId,
+                        userLocation = userLocation,
                         onBackClick = { navController.popBackStack() },
                         onConfirm = { scope.launch { repository.confirm(id) } },
-                        onUpdateStatus = { status -> scope.launch { repository.updateStatus(id, status) } },
+                        onFixInProgress = { scope.launch { repository.toggleFixInProgress(id) } },
+                        onResolved = { scope.launch { repository.toggleResolved(id) } },
                     )
                 }
             }

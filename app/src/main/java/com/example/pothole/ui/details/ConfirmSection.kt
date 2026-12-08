@@ -1,8 +1,12 @@
 package com.example.pothole.ui.details
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,12 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -24,10 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pothole.R
-import com.example.pothole.data.ReportStatus
+import com.example.pothole.ui.theme.Background
 import com.example.pothole.ui.theme.CardWhite
-import com.example.pothole.ui.theme.ForestGreen
-import com.example.pothole.ui.theme.Lime
 import com.example.pothole.ui.theme.MutedText
 import com.example.pothole.ui.theme.PotholeTheme
 import com.example.pothole.ui.theme.SoftGreen
@@ -36,64 +36,46 @@ import com.example.pothole.ui.theme.Teal
 @Composable
 fun ConfirmSection(
     confirmations: Int,
-    status: ReportStatus,
     canConfirm: Boolean,
     hasConfirmed: Boolean,
+    hasVotedFixInProgress: Boolean,
+    hasVotedResolved: Boolean,
     isOwnReport: Boolean,
     onSeeThisToo: () -> Unit,
     onFixInProgress: () -> Unit,
     onResolved: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(CardWhite)
-            .padding(20.dp)
-    ) {
-        Text(
-            text = "Verify Issue",
-            color = ForestGreen,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "$confirmations confirmations by neighbors",
-            color = MutedText,
-            fontSize = 14.sp,
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        Button(
-            onClick = onSeeThisToo,
-            enabled = canConfirm || hasConfirmed,
+    Column(modifier = modifier.fillMaxWidth()) {
+        val canSeeThisToo = canConfirm || hasConfirmed
+        val confirmContent = when {
+            !canSeeThisToo -> Teal.copy(alpha = 0.45f)
+            hasConfirmed -> CardWhite
+            else -> Teal
+        }
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (hasConfirmed) SoftGreen else Lime,
-                contentColor = ForestGreen,
-                disabledContainerColor = if (hasConfirmed) SoftGreen else Lime.copy(alpha = 0.45f),
-                disabledContentColor = ForestGreen.copy(alpha = if (hasConfirmed) 1f else 0.55f),
-            ),
+                .height(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (hasConfirmed && canSeeThisToo) Teal else SoftGreen)
+                .border(1.dp, if (canSeeThisToo) Teal else Teal.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                .clickable(enabled = canSeeThisToo, onClick = onSeeThisToo)
+                .padding(horizontal = 17.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (canConfirm || hasConfirmed) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = if (hasConfirmed) Teal else ForestGreen,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-            }
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_up),
+                contentDescription = null,
+                tint = confirmContent,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = "I see this too",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                text = seeThisTooLabel(hasConfirmed, confirmations),
+                color = confirmContent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
             )
         }
         if (isOwnReport) {
@@ -105,55 +87,67 @@ fun ConfirmSection(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        StatusOptionButton(
-            text = "Fix in progress",
-            selected = status == ReportStatus.FixInProgress,
-            onClick = onFixInProgress,
-        )
-
-        Spacer(Modifier.height(10.dp))
-
-        StatusOptionButton(
-            text = "Issue resolved",
-            selected = status == ReportStatus.Resolved,
-            onClick = onResolved,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            VoteButton(
+                text = "Repair In Progress",
+                icon = R.drawable.ic_wrench,
+                selected = hasVotedFixInProgress,
+                onClick = onFixInProgress,
+                modifier = Modifier.weight(1f),
+            )
+            VoteButton(
+                text = "Resolved",
+                icon = R.drawable.ic_check_mark,
+                selected = hasVotedResolved,
+                onClick = onResolved,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
 @Composable
-private fun StatusOptionButton(
+private fun VoteButton(
     text: String,
+    @DrawableRes icon: Int,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.5.dp, if (selected) Teal else SoftGreen),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (selected) SoftGreen else CardWhite,
-            contentColor = ForestGreen,
-        ),
+    val contentColor = when {
+        !enabled -> Teal.copy(alpha = 0.45f)
+        selected -> CardWhite
+        else -> Teal
+    }
+    Row(
+        modifier = modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected && enabled) Teal else SoftGreen)
+            .border(1.dp, if (enabled) Teal else Teal.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = Teal,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-        }
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            color = contentColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }
@@ -162,15 +156,22 @@ private fun StatusOptionButton(
 @Composable
 private fun ConfirmSectionPreview() {
     PotholeTheme {
-        ConfirmSection(
-            confirmations = 12,
-            status = ReportStatus.FixInProgress,
-            canConfirm = true,
-            hasConfirmed = false,
-            isOwnReport = false,
-            onSeeThisToo = {},
-            onFixInProgress = {},
-            onResolved = {},
-        )
+        Column(
+            Modifier
+                .background(Background)
+                .padding(24.dp),
+        ) {
+            ConfirmSection(
+                confirmations = 12,
+                canConfirm = true,
+                hasConfirmed = false,
+                hasVotedFixInProgress = false,
+                hasVotedResolved = false,
+                isOwnReport = false,
+                onSeeThisToo = {},
+                onFixInProgress = {},
+                onResolved = {},
+            )
+        }
     }
 }

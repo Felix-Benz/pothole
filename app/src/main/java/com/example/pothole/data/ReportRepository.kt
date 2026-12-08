@@ -16,5 +16,7 @@ interface ReportRepository {
 
     suspend fun confirm(id: String)
 
-    suspend fun updateStatus(id: String, status: ReportStatus)
+    suspend fun toggleFixInProgress(id: String)
+
+    suspend fun toggleResolved(id: String)
 }
